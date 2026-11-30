@@ -1,0 +1,8 @@
+const {chromium}=require('C:/Users/Ari/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const fs=require('node:fs/promises');
+const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
+const page=await browser.newPage();
+await page.route('https://guide.test/**',async r=>{const p=new URL(r.request().url()).pathname;if(p==='/app.js')return r.fulfill({contentType:'text/javascript',body:"import './naty-banner.js';"});try{await r.fulfill({body:await fs.readFile('public'+(p==='/'?'/index.html':p)),contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'text/html'});}catch{await r.fulfill({status:404,body:''});}});
+for(const width of [320,390,760,1024,1440]){await page.setViewportSize({width,height:900});await page.goto('https://guide.test/');await page.locator('#natyBanner').scrollIntoViewIfNeeded();await page.locator('.naty-photo').evaluate(i=>i.decode());assert.equal(await page.locator('.naty-call').getAttribute('href'),'tel:+542923485124');assert.ok(await page.locator('.naty-map').getAttribute('href').then(h=>h.includes('Brandsen%20393')));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.ok(await page.locator('.naty-actions a').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=44)));if([390,1440].includes(width))await page.locator('#natyBanner').screenshot({path:`tmp-screens/naty-${width}.png`});console.log(width+' OK');}
+}finally{await browser.close();}})();
